@@ -3,7 +3,7 @@
 // Writes the wallet's one honest line to /output/entry.txt (the grader's
 // sandbox). Set OUTPUT_DIR to write somewhere else when testing locally.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // The wallet speaks, the day after payday.
@@ -20,10 +20,19 @@ function main(): void {
   if (chars < 1 || chars > MAX_CHARS) {
     throw new Error(`line is ${chars} characters; the limit is ${MAX_CHARS}`);
   }
+  if (line.trim().length === 0) {
+    throw new Error("line is only white space");
+  }
   const outDir = process.env.OUTPUT_DIR || "/output";
+  const outFile = join(outDir, "entry.txt");
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, "entry.txt"), line, "utf8");
-  console.log(`wrote ${chars} characters to ${join(outDir, "entry.txt")}`);
+  writeFileSync(outFile, line, "utf8");
+  // Read it back: the gate wants exactly this UTF-8 text, nothing more.
+  const written = readFileSync(outFile, "utf8");
+  if (written !== line) {
+    throw new Error(`${outFile} does not hold the line as written`);
+  }
+  console.log(`wrote ${chars} characters to ${outFile}`);
 }
 
 main();
